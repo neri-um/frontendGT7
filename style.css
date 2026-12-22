@@ -178,3 +178,41 @@ tbody tr:nth-child(even) {
     width: 100%;
   }
 }
+
+.chart:not(:empty) {
+  margin-top: 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.chart h2 {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.chart svg {
+  display: block;
+}
+
+.chart text {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chart rect {
+  fill: var(--primary);
+}
+
+.chart .time {
+  fill: var(--muted);
+  font-weight: 400;
+}
+
+.chart .fastest {
+  fill: var(--success);
+}

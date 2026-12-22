@@ -134,6 +134,7 @@ src/app.js                   Lógica de la interfaz
 src/config.js                Lectura y normalización de config.js
 src/api/benchmarkClient.js   Cliente HTTP, fallos parciales y validación de respuestas
 src/table.js                 Render de la tabla y etiquetas
+src/ui/chart.js Gráfica de barras de tiempos por lenguaje
 src/validation.js            Validación de tamaño y algoritmo
 src/mocks/benchmarkMock.js   Mocks de los 6 microservicios
 scripts/serve.mjs            Servidor estático para desarrollo

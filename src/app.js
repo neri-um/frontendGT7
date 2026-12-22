@@ -1,5 +1,6 @@
 import { ALGORITHM_LABELS, LANGUAGE_LABELS, clearResults, renderResults } from './table.js';
 import { validateAlgorithm, validateSize } from './validation.js';
+import { clearChart, renderChart } from './ui/chart.js';
 
 function getRequiredElement(document, id) {
   const element = document.getElementById(id);
@@ -41,6 +42,12 @@ export function createApp({ document, algorithms, runBenchmark }) {
   const status = getRequiredElement(document, 'status');
   const resultsTable = getRequiredElement(document, 'results');
   const tbody = getRequiredTbody(document, resultsTable);
+  const chart = getRequiredElement(document, 'chart');
+
+  function clearOutput() {
+    clearResults(tbody);
+    clearChart(chart);
+  }
 
   for (const algorithm of algorithms) {
     const option = document.createElement('option');
@@ -62,7 +69,7 @@ export function createApp({ document, algorithms, runBenchmark }) {
     const sizeResult = validateSize(sizeInput.value);
 
     if (!sizeResult.ok) {
-      clearResults(tbody);
+      clearOutput();
       setStatus(sizeResult.error, 'error');
       return;
     }
@@ -70,7 +77,7 @@ export function createApp({ document, algorithms, runBenchmark }) {
     const algorithmResult = validateAlgorithm(algorithmSelect.value, algorithms);
 
     if (!algorithmResult.ok) {
-      clearResults(tbody);
+      clearOutput();
       setStatus(algorithmResult.error, 'error');
       return;
     }
@@ -79,7 +86,7 @@ export function createApp({ document, algorithms, runBenchmark }) {
     const { algorithm } = algorithmResult;
 
     runButton.disabled = true;
-    clearResults(tbody);
+    clearOutput();
     setStatus('Ejecutando los 6 servicios...', 'loading');
 
     try {
@@ -93,12 +100,13 @@ export function createApp({ document, algorithms, runBenchmark }) {
               `${LANGUAGE_LABELS[failure.language] ?? failure.language} (${failure.message})`,
           )
           .join(', ');
-        clearResults(tbody);
+        clearOutput();
         setStatus(`No se pudo obtener ningún resultado: ${details}.`, 'error');
         return;
       }
 
       renderResults(tbody, results);
+      renderChart(chart, results);
 
       if (failures.length > 0) {
         const failedLanguages = failures
@@ -116,7 +124,7 @@ export function createApp({ document, algorithms, runBenchmark }) {
         'ok',
       );
     } catch (error) {
-      clearResults(tbody);
+      clearOutput();
       setStatus(`Error: ${error instanceof Error ? error.message : String(error)}`, 'error');
     } finally {
       runButton.disabled = false;

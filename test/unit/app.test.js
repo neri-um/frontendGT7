@@ -235,6 +235,19 @@ describe('createApp', () => {
     expect(getElement('status').textContent).toBe('Error: fallo de red');
     expect(getElement('run').disabled).toBe(false);
   });
+
+  it('dibuja la gráfica y la vacía ante un error de validación', async () => {
+    const runBenchmark = vi.fn().mockResolvedValue(SUCCESS_OUTCOME);
+    createApp({ document, algorithms: ALGORITHMS, runBenchmark });
+
+    submit();
+    await flush();
+    expect(document.querySelectorAll('#chart rect')).toHaveLength(6);
+
+    getElement('size').value = '0';
+    submit();
+    expect(getElement('chart').children).toHaveLength(0);
+  });
 });
 
 describe('arranque de main.js', () => {
