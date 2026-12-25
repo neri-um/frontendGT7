@@ -14,6 +14,7 @@
     "test": "npm run test:contract && npm run test:unit",
     "test:contract": "node --test test/benchmarkMock.contract.test.js",
     "test:unit": "vitest run",
+    "test:integration": "npm run build && node --test test/integration/app.integration.test.js",
     "build": "node scripts/build.mjs",
     "start": "node scripts/serve.mjs"
   },
