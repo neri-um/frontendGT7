@@ -1,0 +1,153 @@
+name: frontend-gt7
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${FRONTEND_IMAGE:-frontend-gt7:local}
+    restart: unless-stopped
+    ports:
+      - '${FRONTEND_PORT:-3000}:3000'
+    environment:
+      PORT: '3000'
+      STATIC_ROOT: /app/dist
+      BENCHMARK_USE_MOCKS: '${BENCHMARK_USE_MOCKS:-false}'
+      BENCHMARK_TIMEOUT_MS: '${BENCHMARK_TIMEOUT_MS:-5000}'
+      BENCHMARK_SERVICE_CPP_URL: '${CPP_PUBLIC_URL:-/services/cpp}'
+      BENCHMARK_SERVICE_JAVA_URL: '${JAVA_PUBLIC_URL:-/services/java}'
+      BENCHMARK_SERVICE_TYPESCRIPT_URL: '${TYPESCRIPT_PUBLIC_URL:-/services/typescript}'
+      BENCHMARK_SERVICE_PHP_URL: '${PHP_PUBLIC_URL:-/services/php}'
+      BENCHMARK_SERVICE_JAVASCRIPT_URL: '${JAVASCRIPT_PUBLIC_URL:-/services/javascript}'
+      BENCHMARK_SERVICE_PYTHON_URL: '${PYTHON_PUBLIC_URL:-/services/python}'
+      BENCHMARK_PROXY_CPP_URL: 'http://cpp:8080'
+      BENCHMARK_PROXY_JAVA_URL: 'http://java:8080'
+      BENCHMARK_PROXY_TYPESCRIPT_URL: 'http://typescript:3000'
+      BENCHMARK_PROXY_PHP_URL: 'http://php:8080'
+      BENCHMARK_PROXY_JAVASCRIPT_URL: 'http://javascript:3000'
+      BENCHMARK_PROXY_PYTHON_URL: 'http://python:8000'
+    depends_on:
+      cpp:
+        condition: service_healthy
+      java:
+        condition: service_healthy
+      typescript:
+        condition: service_healthy
+      php:
+        condition: service_healthy
+      javascript:
+        condition: service_healthy
+      python:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  cpp:
+    image: ${CPP_SERVICE_IMAGE:-ghcr.io/i-fj-i/servicio-cpp-gt1:latest}
+    restart: unless-stopped
+    ports:
+      - '${CPP_SERVICE_PORT:-8080}:8080'
+    environment:
+      PORT: '8080'
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl -fs http://127.0.0.1:8080/health | grep -q UP'
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  java:
+    image: ${JAVA_SERVICE_IMAGE:-ghcr.io/barlowe90/pc-proyecto-global-servicio-java:latest}
+    restart: unless-stopped
+    ports:
+      - '${JAVA_SERVICE_PORT:-8081}:8080'
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl -fs http://127.0.0.1:8080/actuator/health | grep -q UP'
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  typescript:
+    image: ${TYPESCRIPT_SERVICE_IMAGE:-ghcr.io/alexcarrionn/microservicio-typescript:latest}
+    restart: unless-stopped
+    ports:
+      - '${TYPESCRIPT_SERVICE_PORT:-3001}:3000'
+    environment:
+      PORT: '3000'
+      HOST: '0.0.0.0'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  php:
+    image: ${PHP_SERVICE_IMAGE:-ghcr.io/oscarab6/benchmark-php:latest}
+    restart: unless-stopped
+    ports:
+      - '${PHP_SERVICE_PORT:-8082}:8080'
+    healthcheck:
+      test:
+        - CMD
+        - php
+        - -r
+        - "exit((json_decode(file_get_contents('http://127.0.0.1:8080/health'), true)['status'] ?? null) === 'UP' ? 0 : 1);"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  javascript:
+    image: ${JAVASCRIPT_SERVICE_IMAGE:-ghcr.io/rmbgeuskadi/jsbench:latest}
+    restart: unless-stopped
+    ports:
+      - '${JAVASCRIPT_SERVICE_PORT:-3002}:3000'
+    environment:
+      PORT: '3000'
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl -fs http://127.0.0.1:3000/health | grep -q UP'
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  python:
+    build:
+      context: ./docker/python
+      dockerfile: Dockerfile
+    image: ${PYTHON_SERVICE_IMAGE:-frontend-gt7-python:local}
+    restart: unless-stopped
+    ports:
+      - '${PYTHON_SERVICE_PORT:-8000}:8000'
+    environment:
+      PORT: '8000'
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json, urllib.request; data = json.load(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)); raise SystemExit(0 if data.get('status') == 'UP' else 1)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
