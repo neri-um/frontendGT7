@@ -124,7 +124,7 @@ Antes de abrir un PR:
 - El cambio debe estar enlazado a un issue con `Closes #N`.
 - El PR debe ser pequeño y tener un único propósito.
 - No mezcles refactors con funcionalidades.
-- Los checks `lint`, `test` y `package` deben estar en verde.
+- Los checks `lint`, `test`, `package` e `integration` deben estar en verde.
 - El título del PR debe seguir Conventional Commits, porque se usará como mensaje si se hace squash.
 
 La plantilla `.github/PULL_REQUEST_TEMPLATE.md` se carga automáticamente. Rellena:
@@ -142,7 +142,7 @@ Para fusionar un PR:
 - 1 aprobación como mínimo.
 - Aprobación de un CODEOWNER.
 - Todas las conversaciones resueltas.
-- Checks `lint`, `test` y `package` en verde.
+- Checks `lint`, `test`, `package` e `integration` en verde.
 - Rama actualizada respecto a `main`.
 - Sin conflictos.
 
@@ -167,7 +167,7 @@ No hagas merge local de `main` y push directo: todo pasa por PR. En una rama de 
 La configuración está en `.github/ruleset-main.json`. Para activarla:
 
 1. Haz el primer push a `main` (todavía sin protección).
-2. Espera a que el CI ejecute `lint`, `test` y `package` al menos una vez.
+2. Espera a que el CI ejecute `lint`, `test`, `package` e `integration` al menos una vez.
 3. Ve a **Settings → Rules → Rulesets → New ruleset → Import a ruleset**.
 4. Selecciona `.github/ruleset-main.json` y guarda.
 
@@ -178,7 +178,7 @@ La regla incluye:
 - Revisión de CODEOWNERS.
 - Descarte de aprobaciones antiguas al hacer push.
 - Conversaciones resueltas.
-- Checks `lint`, `test` y `package`, con rama actualizada.
+- Checks `lint`, `test`, `package` e `integration`, con rama actualizada.
 - Bloqueo de force push.
 - Bloqueo de borrado de `main`.
 - Sin actores de bypass.
@@ -220,11 +220,12 @@ GitHub pedirá revisión a uno de ellos en cada PR. Para que funcione, las cuatr
 
 ## Integración continua
 
-El workflow `.github/workflows/ci.yml` se ejecuta en push a `main`, en Pull Requests y manualmente. Tiene tres jobs encadenados:
+El workflow `.github/workflows/ci.yml` se ejecuta en push a `main`, en Pull Requests y manualmente. Tiene cuatro jobs:
 
 1. `lint`: `npm ci`, `npm run format:check` y `npm run lint`.
 2. `test`: `npm ci` y `npm test`.
 3. `package`: `npm ci`, `npm run build` y subida de `dist/` como artefacto.
+4. `integration`: `npm ci`, `docker compose up -d --build --wait` y `npm run test:integration` contra el frontend y los seis microservicios reales. Depende de `test`.
 
 Los comandos locales equivalentes son:
 
@@ -233,6 +234,7 @@ npm run format:check
 npm run lint
 npm test
 npm run build
+npm run test:integration
 ```
 
 `npm test` ejecuta dos suites:
@@ -241,6 +243,8 @@ npm run build
 - `npm run test:unit`: tests unitarios y de UI con Vitest y jsdom (`test/unit/**/*.test.js`).
 
 Al añadir tests unitarios o de UI, colócalos en `test/unit/` con sufijo `.test.js`. Los tests de contrato se mantienen en su archivo para el runner de Node.
+
+`npm run test:integration` ejecuta el build y los tests de integración de `test/integration/` con `node:test`. Sin variables adicionales arranca el frontend en modo mocks; con `INTEGRATION_FRONTEND_URL` y las variables `INTEGRATION_SERVICE_<LANG>_URL` prueba también los microservicios reales. El job `integration` del CI levanta el conjunto con Docker Compose y los ejecuta contra los seis servicios.
 
 `npm run build` ejecuta `scripts/build.mjs` y genera el artefacto estático en `dist/` copiando `index.html`, `style.css`, `config.js` y `src/`. El job `package` falla si no se genera `dist/`.
 

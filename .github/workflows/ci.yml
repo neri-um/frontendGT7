@@ -80,3 +80,40 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
+
+  integration:
+    name: integration
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Levantar el conjunto con Docker Compose
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Tests de integración
+        env:
+          INTEGRATION_FRONTEND_URL: http://localhost:3000
+          INTEGRATION_SERVICE_CPP_URL: http://localhost:8080
+          INTEGRATION_SERVICE_JAVA_URL: http://localhost:8081
+          INTEGRATION_SERVICE_TYPESCRIPT_URL: http://localhost:3001
+          INTEGRATION_SERVICE_PHP_URL: http://localhost:8082
+          INTEGRATION_SERVICE_JAVASCRIPT_URL: http://localhost:3002
+          INTEGRATION_SERVICE_PYTHON_URL: http://localhost:8000
+          INTEGRATION_EXPECT_REAL_SERVICES: 'true'
+          INTEGRATION_EXPECT_ALL_SERVICES: 'true'
+        run: npm run test:integration
+      - name: Mostrar logs de Docker Compose
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs --no-color --tail=200
+      - name: Parar y limpiar Docker Compose
+        if: always()
+        run: docker compose down --volumes --remove-orphans
